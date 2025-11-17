@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: templates_mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: templates_api
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - templates_network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  api:
+    build: .
+    container_name: templates_api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3050
+      MONGODB_URI: mongodb://mongodb:27017/templates_api
+      LOG_LEVEL: info
+      LOG_PRETTY: false
+    ports:
+      - "3050:3050"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - templates_network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3050/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  mongodb_data:
+
+networks:
+  templates_network:
+    driver: bridge

@@ -1,0 +1,581 @@
+openapi: 3.0.3
+info:
+  title: Templates API
+  description: A REST API for storing and retrieving component templates
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3050
+    description: Development server
+  - url: https://api.example.com
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Check if the API is running
+      tags:
+        - Health
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Templates API is running"
+                  timestamp:
+                    type: string
+                    format: date-time
+                  uptime:
+                    type: number
+                    example: 123.45
+
+  /templates:
+    post:
+      summary: Create a new template
+      description: Save a new component template
+      tags:
+        - Templates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTemplateRequest'
+      responses:
+        '201':
+          description: Template created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Template with same name or ID already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      summary: Get all templates
+      description: Retrieve templates with filtering, pagination, and sorting
+      tags:
+        - Templates
+      parameters:
+        - name: template_name
+          in: query
+          description: Filter by template name (case-insensitive)
+          schema:
+            type: string
+        - name: template_id
+          in: query
+          description: Filter by template ID (case-insensitive)
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Search in template name and ID (case-insensitive)
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Number of templates to return (max 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          description: Number of templates to skip
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: sort
+          in: query
+          description: Sort order
+          schema:
+            type: string
+            enum: [template_name, -template_name, updatedAt, -updatedAt]
+            default: -updatedAt
+      responses:
+        '200':
+          description: Templates retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplatesListResponse'
+
+  /templates/{id}:
+    get:
+      summary: Get template by ID
+      description: Retrieve a specific template by its ID
+      tags:
+        - Templates
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Template ID
+          schema:
+            type: string
+            pattern: '^[0-9a-fA-F]{24}$'
+      responses:
+        '200':
+          description: Template retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Invalid ID format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Template not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      summary: Update template by ID
+      description: Update an existing template
+      tags:
+        - Templates
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Template ID
+          schema:
+            type: string
+            pattern: '^[0-9a-fA-F]{24}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTemplateRequest'
+      responses:
+        '200':
+          description: Template updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Validation error or invalid ID format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Template not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Template with same name or ID already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      summary: Delete template by ID
+      description: Delete an existing template by its ID
+      tags:
+        - Templates
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Template ID
+          schema:
+            type: string
+            pattern: '^[0-9a-fA-F]{24}$'
+      responses:
+        '200':
+          description: Template deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteSuccessResponse'
+        '400':
+          description: Invalid ID format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Template not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /templates/by-id/{template_id}:
+    get:
+      summary: Get template by template_id
+      description: Retrieve a specific template by its template_id field (not MongoDB ObjectId)
+      tags:
+        - Templates
+      parameters:
+        - name: template_id
+          in: path
+          required: true
+          description: Template ID (not MongoDB ObjectId)
+          schema:
+            type: string
+            example: "untitled-template-v1"
+      responses:
+        '200':
+          description: Template retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+                '404':
+          description: Template not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      summary: Update template by template_id
+      description: Update an existing template by its template_id field
+      tags:
+        - Templates
+      parameters:
+        - name: template_id
+          in: path
+          required: true
+          description: Template ID (not MongoDB ObjectId)
+          schema:
+            type: string
+            example: "untitled-template-v1"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTemplateRequest'
+      responses:
+        '200':
+          description: Template updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Template not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Template with same name or ID already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      summary: Delete template by template_id
+      description: Delete an existing template by its template_id field
+      tags:
+        - Templates
+      parameters:
+        - name: template_id
+          in: path
+          required: true
+          description: Template ID (not MongoDB ObjectId)
+          schema:
+            type: string
+            example: "untitled-template-v1"
+      responses:
+        '200':
+          description: Template deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteSuccessResponse'
+        '404':
+          description: Template not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    Template:
+      type: object
+      properties:
+        id:
+          type: string
+          description: MongoDB ObjectId
+          example: "507f1f77bcf86cd799439011"
+        template_name:
+          type: string
+          description: Template name
+          minLength: 1
+          maxLength: 120
+          example: "CardPrimary"
+        template_id:
+          type: string
+          description: Template ID
+          example: "card-primary-v1"
+        data:
+          type: array
+          description: List of pages with components
+          items:
+            type: object
+            properties:
+              page:
+                type: integer
+                minimum: 1
+                description: Page number
+                example: 1
+              components:
+                oneOf:
+                  - type: array
+                    description: List of components on this page
+                    items:
+                      type: object
+                      description: Flexible component structure
+                      additionalProperties: true
+                  - type: object
+                    description: Dictionary of components with component IDs as keys
+                    additionalProperties:
+                      type: object
+                      description: Flexible component structure
+                      additionalProperties: true
+            required:
+              - page
+              - components
+          minItems: 1
+        createdAt:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updatedAt:
+          type: string
+          format: date-time
+          description: Last update timestamp
+      required:
+        - template_name
+        - template_id
+        - data
+
+    CreateTemplateRequest:
+      type: object
+      properties:
+        template_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: "CardPrimary"
+        template_id:
+          type: string
+          example: "card-primary-v1"
+        data:
+          type: array
+          description: List of pages with components
+          items:
+            type: object
+            properties:
+              page:
+                type: integer
+                minimum: 1
+                description: Page number
+                example: 1
+              components:
+                oneOf:
+                  - type: array
+                    description: List of components on this page
+                    items:
+                      type: object
+                      description: Flexible component structure
+                      additionalProperties: true
+                  - type: object
+                    description: Dictionary of components with component IDs as keys
+                    additionalProperties:
+                      type: object
+                      description: Flexible component structure
+                      additionalProperties: true
+            required:
+              - page
+              - components
+          minItems: 1
+      required:
+        - template_name
+        - template_id
+        - data
+
+    UpdateTemplateRequest:
+      type: object
+      properties:
+        template_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: "UpdatedCardPrimary"
+        template_id:
+          type: string
+          example: "updated-card-primary-v1"
+        data:
+          type: array
+          description: List of pages with components
+          items:
+            type: object
+            properties:
+              page:
+                type: integer
+                minimum: 1
+                description: Page number
+                example: 1
+              components:
+                oneOf:
+                  - type: array
+                    description: List of components on this page
+                    items:
+                      type: object
+                      description: Flexible component structure
+                      additionalProperties: true
+                  - type: object
+                    description: Dictionary of components with component IDs as keys
+                    additionalProperties:
+                      type: object
+                      description: Flexible component structure
+                      additionalProperties: true
+
+            required:
+              - page
+              - components
+          minItems: 1
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/Template'
+            - $ref: '#/components/schemas/TemplatesList'
+
+    TemplatesList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Template'
+        total:
+          type: integer
+          description: Total number of templates
+          example: 123
+        limit:
+          type: integer
+          description: Number of templates per page
+          example: 20
+        offset:
+          type: integer
+          description: Number of templates skipped
+          example: 0
+
+    TemplatesListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/TemplatesList'
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          description: Error message
+          example: "Validation failed"
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                description: Field name
+                example: "name"
+              message:
+                type: string
+                description: Error message
+                example: "Name is required"
+
+    DeleteSuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Template deleted successfully"
+        data:
+          type: object
+          properties:
+            id:
+              type: string
+              description: Template MongoDB ID
+              example: "507f1f77bcf86cd799439011"
+            template_name:
+              type: string
+              description: Template name
+              example: "CardPrimary"
+            template_id:
+              type: string
+              description: Template ID
+              example: "card-primary-v1"
+
+tags:
+  - name: Templates
+    description: Template management operations
+  - name: Health
+    description: Health check operations
